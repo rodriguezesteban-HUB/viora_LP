@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Viora — Disciplina Personal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --amber:#F59E0B;--amber-dim:#2C1F0A;--amber-soft:#FDE68A;
+  --bg0:#070A0F;--bg1:#0B0F16;--bg2:#141920;--bg3:#1A2030;
+  --border:#1F2937;--border2:#2C3547;
+  --txt1:#F1F5F9;--txt2:#94A3B8;--txt3:#475569;
+  --green:#22C55E;--blue:#3B82F6;--purple:#A78BFA;--red:#EF4444;
+  --font-head:'Syne',sans-serif;--font-body:'DM Sans',sans-serif;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg0);color:var(--txt1);font-family:var(--font-body);overflow-x:hidden;}
+
+/* ══════════════════════════════════════
+   INTRO OVERLAY
+══════════════════════════════════════ */
+#intro{
+  position:fixed;inset:0;z-index:9999;
+  background:var(--bg0);
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;
+  pointer-events:none;
+  overflow:hidden;
+}
+#intro.done{
+  animation:introFadeOut 1s cubic-bezier(0.4,0,0.2,1) 0.3s both;
+}
+@keyframes introFadeOut{
+  0%{opacity:1;transform:scale(1)}
+  30%{opacity:1;transform:scale(1.04)}
+  100%{opacity:0;transform:scale(0.96);visibility:hidden}
+}
+
+/* La única abeja del intro — JS la mueve por JS pathfinding */
+#introBeeFlyer{
+  position:absolute;
+  font-size:52px;
+  top:20%;
+  left:-80px;
+  filter:drop-shadow(0 0 20px rgba(245,158,11,0.7));
+  z-index:10;
+  will-change:transform,left,top;
+  transition:filter 0.3s;
+  line-height:1;
+}
+#introBeeFlyer.landing{
+  filter:drop-shadow(0 0 40px rgba(245,158,11,1));
+}
+
+/* Centro del intro: logo — sin abeja fija, solo rings y texto */
+.intro-bee-wrap{
+  position:relative;width:160px;height:160px;
+  display:flex;align-items:center;justify-content:center;
+  z-index:3;
+  pointer-events:none;
+}
+.intro-rings{position:absolute;inset:0}
+.intro-ring{
+  position:absolute;border-radius:50%;border:1.5px solid var(--amber);
+  opacity:0;
+}
+.intro-ring:nth-child(1){inset:30px}
+.intro-ring:nth-child(2){inset:10px}
+.intro-ring:nth-child(3){inset:-15px}
+@keyframes ringExpand{
+  0%{opacity:0;transform:scale(0.4)}
+  40%{opacity:0.7}
+  100%{opacity:0;transform:scale(1.5)}
+}
+.intro-glow{
+  position:absolute;width:220px;height:220px;border-radius:50%;
+  background:radial-gradient(circle,rgba(245,158,11,0.25) 0%,transparent 70%);
+  opacity:0;
+}
+@keyframes glowIn{
+  0%{opacity:0;transform:scale(0.5)}
+  100%{opacity:1;transform:scale(1)}
+}
+@keyframes glowPulse{0%,100%{transform:scale(0.9);opacity:0.6}50%{transform:scale(1.15);opacity:1}}
+.intro-text{
+  font-family:var(--font-head);font-size:38px;font-weight:800;
+  color:var(--txt1);letter-spacing:-1px;
+  opacity:0;
+  margin-top:20px;z-index:3;
+}
+.intro-text span{color:var(--amber)}
+.intro-sub{
+  font-size:14px;color:var(--txt3);
+  opacity:0;
+  margin-top:6px;letter-spacing:0.05em;text-transform:uppercase;z-index:3;
+}
+@keyframes introTextIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+/* ══════════════════════════════════════
+   ABEJITA FLOTANTE PERSISTENTE EN PÁGINA
+══════════════════════════════════════ */
+#pageBee{
+  position:fixed;
+  font-size:32px;
+  pointer-events:none;
+  z-index:50;
+  filter:drop-shadow(0 0 12px rgba(245,158,11,0.45));
+  opacity:0;
+  left:10%;
+  top:30%;
+  will-change:left,top,transform;
+}
+#pageBee.visible{opacity:1}
+
+/* Nav bee as button */
+.nav-bee-btn{
+  background:none;border:none;cursor:pointer;
+  padding:4px;border-radius:50%;
+  transition:transform 0.2s,filter 0.2s;
+  display:flex;align-items:center;
+  position:relative;
+}
+.nav-bee-btn:hover{transform:scale(1.2)}
+.nav-bee-btn:active{transform:scale(0.9)}
+.nav-bee-btn::after{
+  content:'↩ replay';
+  position:absolute;
+  top:calc(100% + 6px);
+  left:50%;
+  transform:translateX(-50%);
+  font-size:10px;
+  color:var(--amber);
+  white-space:nowrap;
+  opacity:0;
+  transition:opacity 0.2s;
+  font-family:var(--font-body);
+  pointer-events:none;
+}
+.nav-bee-btn:hover .nav-bee{animation:navBeeFlyFast 1s ease-in-out infinite}
+@keyframes navBeeFlyFast{
+  0%{transform:translate(0,0) rotate(0)}
+  25%{transform:translate(3px,-4px) rotate(8deg)}
+  50%{transform:translate(0,-6px) rotate(0)}
+  75%{transform:translate(-3px,-4px) rotate(-8deg)}
+  100%{transform:translate(0,0) rotate(0)}
+}
+
+
+/* ══════════════════════════════════════
+   BARRA DE PROGRESO LATERAL CON ABEJITA
+══════════════════════════════════════ */
+#scrollTrack{
+  position:fixed;
+  right:18px;
+  top:50%;
+  transform:translateY(-50%);
+  width:4px;
+  height:55vh;
+  background:rgba(255,255,255,0.05);
+  border-radius:4px;
+  z-index:200;
+  opacity:0;
+  transition:opacity 0.4s;
+}
+#scrollTrack.visible{opacity:1}
+#scrollFill{
+  position:absolute;
+  top:0;left:0;right:0;
+  background:linear-gradient(180deg,rgba(245,158,11,0.3),var(--amber));
+  border-radius:4px;
+  width:100%;
+  height:0%;
+  transition:height 0.08s linear;
+}
+#scrollBeePin{
+  position:absolute;
+  right:-14px; /* centra la abejita sobre la barra */
+  top:0%;
+  font-size:22px;
+  transform:translateY(-50%);
+  filter:drop-shadow(0 0 8px rgba(245,158,11,0.7));
+  transition:top 0.08s linear;
+  line-height:1;
+}
+
+/* ══════════════════════════════════════
+   NOISE TEXTURE
+══════════════════════════════════════ */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity:0.35;
+}
+
+/* ══════════════════════════════════════
+   NAV
+══════════════════════════════════════ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:16px 40px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(7,10,15,0.7);
+  backdrop-filter:blur(20px);
+  border-bottom:0.5px solid rgba(31,41,55,0.6);
+  opacity:0;animation:navIn 0.5s ease 2.4s both;
+}
+@keyframes navIn{to{opacity:1}}
+.nav-logo{display:flex;align-items:center;gap:10px}
+.nav-bee{font-size:26px;animation:navBeeFly 3s ease-in-out infinite}
+@keyframes navBeeFly{
+  0%{transform:translate(0,0) rotate(0)}
+  25%{transform:translate(2px,-3px) rotate(5deg)}
+  50%{transform:translate(0,-5px) rotate(0)}
+  75%{transform:translate(-2px,-3px) rotate(-5deg)}
+  100%{transform:translate(0,0) rotate(0)}
+}
+.nav-name{font-family:var(--font-head);font-size:22px;font-weight:800;color:var(--txt1);letter-spacing:-0.5px}
+.nav-name span{color:var(--amber)}
+.nav-links{display:flex;gap:32px}
+.nav-links a{color:var(--txt2);text-decoration:none;font-size:14px;transition:color 0.2s}
+.nav-links a:hover{color:var(--txt1)}
+.nav-cta{
+  background:var(--amber);color:#0A0C10;
+  padding:10px 22px;border-radius:999px;font-weight:700;font-size:14px;
+  font-family:var(--font-head);text-decoration:none;transition:all 0.2s;border:none;cursor:pointer;
+  box-shadow:0 0 20px rgba(245,158,11,0.3);
+}
+.nav-cta:hover{opacity:0.88;transform:scale(0.97)}
+
+/* ══════════════════════════════════════
+   MAIN
+══════════════════════════════════════ */
+main{position:relative;z-index:1;opacity:0;animation:mainIn 0.6s ease 2.6s both}
+@keyframes mainIn{to{opacity:1}}
+
+/* ══════════════════════════════════════
+   HERO
+══════════════════════════════════════ */
+.hero{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;text-align:center;
+  padding:120px 24px 80px;position:relative;overflow:hidden;
+}
+.hero-bg-grid{
+  position:absolute;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(245,158,11,0.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(245,158,11,0.04) 1px,transparent 1px);
+  background-size:60px 60px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 50%,black 40%,transparent 100%);
+}
+.hero-glow-orb{
+  position:absolute;width:600px;height:600px;border-radius:50%;
+  background:radial-gradient(circle,rgba(245,158,11,0.08) 0%,transparent 70%);
+  top:50%;left:50%;transform:translate(-50%,-60%);pointer-events:none;
+  animation:orbPulse 4s ease-in-out infinite;
+}
+@keyframes orbPulse{0%,100%{transform:translate(-50%,-60%) scale(1);opacity:0.7}50%{transform:translate(-50%,-60%) scale(1.15);opacity:1}}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:var(--amber-dim);border:0.5px solid rgba(245,158,11,0.3);
+  border-radius:999px;padding:7px 16px;
+  font-size:12px;font-weight:600;color:var(--amber);margin-bottom:28px;
+  letter-spacing:0.05em;text-transform:uppercase;
+}
+.hero-badge-dot{width:6px;height:6px;border-radius:50%;background:var(--amber);animation:blink 1.5s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+h1{
+  font-family:var(--font-head);font-size:clamp(48px,8vw,90px);font-weight:800;
+  line-height:1.02;letter-spacing:-2px;color:var(--txt1);max-width:900px;margin-bottom:24px;
+}
+h1 .accent{color:var(--amber)}
+h1 .line2{display:block;color:var(--txt2)}
+.hero-sub{font-size:clamp(16px,2vw,20px);color:var(--txt3);max-width:540px;line-height:1.6;margin-bottom:44px;}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.btn-primary{
+  background:var(--amber);color:#0A0C10;
+  padding:15px 32px;border-radius:999px;font-weight:700;font-size:15px;
+  font-family:var(--font-head);text-decoration:none;transition:all 0.2s;
+  box-shadow:0 0 40px rgba(245,158,11,0.35);display:inline-flex;align-items:center;gap:8px;
+}
+.btn-primary:hover{opacity:0.88;transform:translateY(-2px);box-shadow:0 8px 40px rgba(245,158,11,0.4)}
+.btn-secondary{
+  background:transparent;color:var(--txt2);
+  padding:15px 32px;border-radius:999px;font-weight:500;font-size:15px;
+  text-decoration:none;border:0.5px solid var(--border2);transition:all 0.2s;
+  display:inline-flex;align-items:center;gap:8px;
+}
+.btn-secondary:hover{color:var(--txt1);border-color:var(--amber);background:rgba(245,158,11,0.05)}
+.hero-scroll{
+  position:absolute;bottom:32px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0.4;
+}
+.scroll-mouse{width:22px;height:36px;border:1.5px solid var(--txt3);border-radius:11px;display:flex;align-items:flex-start;justify-content:center;padding-top:6px}
+.scroll-dot{width:3px;height:8px;background:var(--txt3);border-radius:2px;animation:scrollBounce 1.5s ease-in-out infinite}
+@keyframes scrollBounce{0%,100%{transform:translateY(0);opacity:1}50%{transform:translateY(8px);opacity:0.3}}
+.scroll-lbl{font-size:10px;color:var(--txt3);letter-spacing:0.1em;text-transform:uppercase}
+
+/* ══════════════════════════════════════
+   FLOATING MOCKUPS
+══════════════════════════════════════ */
+.hero-mockups{position:relative;width:100%;max-width:900px;margin-top:60px;height:380px;}
+.mockup-card{
+  position:absolute;background:var(--bg2);border:0.5px solid var(--border2);
+  border-radius:20px;padding:18px;backdrop-filter:blur(10px);box-shadow:0 20px 60px rgba(0,0,0,0.5);
+}
+.mockup-card.card-main{width:280px;left:50%;transform:translateX(-50%);top:0;animation:float1 4s ease-in-out infinite;border-color:rgba(245,158,11,0.3);}
+.mockup-card.card-left{width:220px;left:0;top:60px;animation:float2 5s ease-in-out infinite;opacity:0.85;}
+.mockup-card.card-right{width:220px;right:0;top:40px;animation:float3 4.5s ease-in-out infinite;opacity:0.85;}
+@keyframes float1{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-14px)}}
+@keyframes float2{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(-1deg)}}
+@keyframes float3{0%,100%{transform:translateY(0) rotate(2deg)}50%{transform:translateY(-12px) rotate(1deg)}}
+.mc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.mc-title{font-family:var(--font-head);font-size:13px;font-weight:700;color:var(--txt1)}
+.mc-badge{font-size:10px;padding:3px 8px;border-radius:20px;background:var(--amber-dim);color:var(--amber);font-weight:600}
+.mc-badge.green{background:rgba(34,197,94,0.12);color:var(--green)}
+.habit-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.habit-icon{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.habit-icon.amber{background:rgba(245,158,11,0.15)}
+.habit-icon.green{background:rgba(34,197,94,0.12)}
+.habit-icon.blue{background:rgba(59,130,246,0.12)}
+.habit-icon.purple{background:rgba(167,139,250,0.12)}
+.habit-body{flex:1}
+.habit-name{font-size:12px;font-weight:500;color:var(--txt1);margin-bottom:4px}
+.habit-bar-wrap{height:3px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.habit-bar{height:100%;border-radius:2px}
+.streak-num{font-family:var(--font-head);font-size:36px;font-weight:800;color:var(--amber);letter-spacing:-2px}
+.sdots{display:flex;gap:4px;margin-top:6px}
+.sdot{width:22px;height:4px;border-radius:2px;background:var(--bg3)}
+.sdot.on{background:var(--amber)}
+.sdot.t{background:var(--amber);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.fin-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.fin-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.fin-name{font-size:12px;color:var(--txt2);margin-left:8px;flex:1}
+.fin-amt{font-size:12px;font-weight:700;font-family:var(--font-head)}
+.fin-amt.pos{color:var(--green)}
+.fin-amt.neg{color:var(--red)}
+.fin-balance{font-family:var(--font-head);font-size:24px;font-weight:800;color:var(--green);letter-spacing:-1px;margin-bottom:4px}
+.fin-lbl{font-size:11px;color:var(--txt3)}
+
+/* ══════════════════════════════════════
+   FEATURES
+══════════════════════════════════════ */
+.section{padding:100px 24px;max-width:1100px;margin:0 auto}
+.section-label{font-size:11px;font-weight:700;color:var(--amber);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:14px;display:block;}
+.section-title{font-family:var(--font-head);font-size:clamp(32px,5vw,52px);font-weight:800;letter-spacing:-1.5px;color:var(--txt1);max-width:700px;line-height:1.08;margin-bottom:18px}
+.section-sub{font-size:17px;color:var(--txt3);max-width:560px;line-height:1.6;margin-bottom:60px}
+.features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.feature-card{
+  background:var(--bg2);border:0.5px solid var(--border);border-radius:20px;padding:28px;
+  position:relative;overflow:hidden;transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.feature-card::before{
+  content:'';position:absolute;inset:0;border-radius:20px;
+  background:radial-gradient(circle at 30% 20%,var(--card-glow,rgba(245,158,11,0.06)) 0%,transparent 60%);
+  pointer-events:none;
+}
+.feature-card:hover{transform:translateY(-4px);border-color:var(--card-accent,rgba(245,158,11,0.3));box-shadow:0 20px 60px rgba(0,0,0,0.4);}
+.feature-card.amber{--card-glow:rgba(245,158,11,0.08);--card-accent:rgba(245,158,11,0.4)}
+.feature-card.green{--card-glow:rgba(34,197,94,0.06);--card-accent:rgba(34,197,94,0.3)}
+.feature-card.blue{--card-glow:rgba(59,130,246,0.06);--card-accent:rgba(59,130,246,0.3)}
+.feature-card.purple{--card-glow:rgba(167,139,250,0.06);--card-accent:rgba(167,139,250,0.3)}
+.feature-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:18px;}
+.feature-card.amber .feature-icon{background:rgba(245,158,11,0.12)}
+.feature-card.green .feature-icon{background:rgba(34,197,94,0.1)}
+.feature-card.blue .feature-icon{background:rgba(59,130,246,0.1)}
+.feature-card.purple .feature-icon{background:rgba(167,139,250,0.1)}
+.feature-title{font-family:var(--font-head);font-size:18px;font-weight:700;color:var(--txt1);margin-bottom:10px}
+.feature-desc{font-size:14px;color:var(--txt3);line-height:1.7}
+.feature-tag{display:inline-block;margin-top:16px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px;}
+.feature-card.amber .feature-tag{background:rgba(245,158,11,0.12);color:var(--amber)}
+.feature-card.green .feature-tag{background:rgba(34,197,94,0.1);color:var(--green)}
+.feature-card.blue .feature-tag{background:rgba(59,130,246,0.1);color:var(--blue)}
+.feature-card.purple .feature-tag{background:rgba(167,139,250,0.1);color:var(--purple)}
+
+/* ══════════════════════════════════════
+   BET SECTION
+══════════════════════════════════════ */
+.bet-section{
+  padding:100px 24px;
+  background:linear-gradient(180deg,var(--bg0) 0%,var(--bg1) 100%);
+  position:relative;overflow:hidden;
+}
+.bet-section::before{
+  content:'';position:absolute;width:700px;height:700px;border-radius:50%;
+  background:radial-gradient(circle,rgba(245,158,11,0.05) 0%,transparent 70%);
+  left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;
+}
+.bet-inner{max-width:900px;margin:0 auto;text-align:center}
+.bet-big-amount{
+  font-family:var(--font-head);font-size:clamp(80px,15vw,160px);font-weight:800;
+  color:var(--amber);letter-spacing:-6px;line-height:1;margin-bottom:16px;
+  position:relative;display:inline-block;
+}
+.bet-big-amount::after{
+  content:'';position:absolute;bottom:-8px;left:10%;right:10%;height:3px;
+  background:linear-gradient(90deg,transparent,var(--amber),transparent);border-radius:2px;
+}
+.bet-desc{font-size:18px;color:var(--txt3);max-width:540px;margin:32px auto 0;line-height:1.6}
+.bet-rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:50px;max-width:900px;margin-left:auto;margin-right:auto;}
+.bet-rule{background:var(--bg2);border:0.5px solid var(--border);border-radius:16px;padding:20px;display:flex;align-items:flex-start;gap:12px;text-align:left;transition:transform 0.2s;}
+.bet-rule:hover{transform:translateY(-3px)}
+.rule-icon{font-size:24px;flex-shrink:0;margin-top:2px}
+.rule-title{font-family:var(--font-head);font-size:14px;font-weight:700;color:var(--txt1);margin-bottom:6px}
+.rule-desc{font-size:13px;color:var(--txt3);line-height:1.6}
+
+/* ══════════════════════════════════════
+   HOW IT WORKS
+══════════════════════════════════════ */
+.how-section{padding:100px 24px;max-width:1100px;margin:0 auto}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0;position:relative}
+.steps::before{
+  content:'';position:absolute;top:32px;left:10%;right:10%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--border2),var(--border2),transparent);
+}
+.step{text-align:center;padding:0 20px;position:relative}
+.step-num{
+  width:64px;height:64px;border-radius:50%;background:var(--bg2);border:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-head);font-size:20px;font-weight:800;color:var(--amber);
+  margin:0 auto 20px;position:relative;z-index:1;transition:all 0.3s;
+}
+.step:hover .step-num{background:var(--amber-dim);border-color:var(--amber);box-shadow:0 0 20px rgba(245,158,11,0.25)}
+.step-emoji{font-size:24px;display:block;margin:0 auto 10px}
+.step-title{font-family:var(--font-head);font-size:16px;font-weight:700;color:var(--txt1);margin-bottom:8px}
+.step-desc{font-size:13px;color:var(--txt3);line-height:1.6}
+
+/* ══════════════════════════════════════
+   STATS
+══════════════════════════════════════ */
+.stats-strip{padding:60px 24px;border-top:0.5px solid var(--border);border-bottom:0.5px solid var(--border);background:var(--bg1);}
+.stats-inner{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:40px;text-align:center;}
+.stat-val{font-family:var(--font-head);font-size:42px;font-weight:800;color:var(--amber);letter-spacing:-2px;line-height:1}
+.stat-lbl{font-size:13px;color:var(--txt3);margin-top:6px}
+
+/* ══════════════════════════════════════
+   TESTIMONIALS
+══════════════════════════════════════ */
+.testi-section{padding:100px 24px;max-width:1100px;margin:0 auto}
+.testi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.testi-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:16px;padding:24px;transition:transform 0.2s;}
+.testi-card:hover{transform:translateY(-3px)}
+.testi-text{font-size:14px;color:var(--txt2);line-height:1.7;margin-bottom:18px;font-style:italic}
+.testi-text::before{content:'"';font-size:30px;color:var(--amber);font-family:var(--font-head);line-height:0;vertical-align:-10px;margin-right:4px}
+.testi-author{display:flex;align-items:center;gap:10px}
+.testi-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-head);font-size:13px;font-weight:700;flex-shrink:0;}
+.testi-name{font-size:13px;font-weight:600;color:var(--txt1)}
+.testi-meta{font-size:11px;color:var(--txt3)}
+.stars{color:var(--amber);font-size:12px;margin-bottom:12px}
+
+/* ══════════════════════════════════════
+   CTA
+══════════════════════════════════════ */
+.cta-section{padding:120px 24px;text-align:center;position:relative;overflow:hidden;}
+.cta-section::before{
+  content:'';position:absolute;width:800px;height:400px;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(245,158,11,0.08) 0%,transparent 70%);
+  left:50%;top:50%;transform:translate(-50%,-50%);
+}
+.cta-bee{font-size:64px;display:block;margin:0 auto 24px;animation:navBeeFly 3s ease-in-out infinite;filter:drop-shadow(0 0 20px rgba(245,158,11,0.4));}
+.cta-title{font-family:var(--font-head);font-size:clamp(36px,6vw,64px);font-weight:800;letter-spacing:-2px;color:var(--txt1);max-width:700px;margin:0 auto 16px;line-height:1.1;}
+.cta-title .accent{color:var(--amber)}
+.cta-sub{font-size:17px;color:var(--txt3);max-width:440px;margin:0 auto 44px;line-height:1.6}
+
+/* ══════════════════════════════════════
+   FOOTER
+══════════════════════════════════════ */
+footer{border-top:0.5px solid var(--border);padding:32px 40px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;}
+.footer-copy{font-size:12px;color:var(--txt3)}
+.footer-links{display:flex;gap:24px}
+.footer-links a{font-size:12px;color:var(--txt3);text-decoration:none;transition:color 0.2s}
+.footer-links a:hover{color:var(--amber)}
+
+/* ══════════════════════════════════════
+   PARALLAX SYSTEM
+══════════════════════════════════════ */
+.parallax-layer{will-change:transform;transition:transform 0.05s linear}
+
+/* Floating orbs for parallax depth */
+.px-orb{
+  position:absolute;border-radius:50%;pointer-events:none;
+  mix-blend-mode:screen;
+}
+.px-orb-1{
+  width:500px;height:500px;
+  background:radial-gradient(circle,rgba(245,158,11,0.07) 0%,transparent 65%);
+  top:-100px;right:-100px;
+}
+.px-orb-2{
+  width:400px;height:400px;
+  background:radial-gradient(circle,rgba(59,130,246,0.06) 0%,transparent 65%);
+  bottom:-80px;left:-80px;
+}
+.px-orb-3{
+  width:300px;height:300px;
+  background:radial-gradient(circle,rgba(167,139,250,0.07) 0%,transparent 65%);
+  top:50%;right:5%;
+}
+
+/* Hero parallax elements */
+.hero-px-text{
+  position:absolute;
+  font-family:var(--font-head);
+  font-size:clamp(120px,20vw,280px);
+  font-weight:800;
+  color:transparent;
+  -webkit-text-stroke:1px rgba(245,158,11,0.06);
+  white-space:nowrap;
+  user-select:none;
+  pointer-events:none;
+  letter-spacing:-8px;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  z-index:0;
+}
+.hero-star{
+  position:absolute;
+  width:2px;height:2px;
+  background:rgba(245,158,11,0.4);
+  border-radius:50%;
+  pointer-events:none;
+}
+
+/* Sections with parallax backgrounds */
+.section,.bet-section,.how-section,.testi-section{
+  position:relative;
+  overflow:hidden;
+}
+.section::after{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 60% 40% at 80% 20%, rgba(245,158,11,0.025) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 50% at 10% 80%, rgba(59,130,246,0.02) 0%, transparent 60%);
+  pointer-events:none;z-index:0;
+}
+
+/* Kinetic lines */
+.px-line{
+  position:absolute;
+  width:1px;
+  background:linear-gradient(180deg,transparent,rgba(245,158,11,0.12),transparent);
+  pointer-events:none;
+  will-change:transform;
+}
+
+.hero-badge,.h1,h1,.hero-sub,.hero-btns,.hero-mockups,.hero-scroll{position:relative;z-index:2}
+.section>*:not(.px-orb):not(.px-line):not(.parallax-layer){position:relative;z-index:1}
+.reveal{opacity:0;transform:translateY(30px);transition:all 0.7s cubic-bezier(0.4,0,0.2,1)}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+@media(max-width:768px){
+  nav{padding:14px 20px}
+  .nav-links{display:none}
+  .hero-mockups{display:none}
+  .steps::before{display:none}
+  footer{flex-direction:column;text-align:center}
+  #scrollTrack{display:none}
+  #pageBee{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- INTRO OVERLAY -->
+<div id="intro">
+  <!-- La única abeja — JS la anima volando por la pantalla hasta el centro -->
+  <span id="introBeeFlyer">🐝</span>
+
+  <!-- Centro: solo glow y rings, la abeja llega aquí volando -->
+  <div class="intro-bee-wrap" id="introBeeWrap">
+    <div class="intro-glow" id="introGlow"></div>
+    <div class="intro-rings">
+      <div class="intro-ring" id="ring1"></div>
+      <div class="intro-ring" id="ring2"></div>
+      <div class="intro-ring" id="ring3"></div>
+    </div>
+  </div>
+  <div class="intro-text" id="introText">Vi<span>ora</span></div>
+  <div class="intro-sub" id="introSub">Disciplina Personal</div>
+</div>
+
+<!-- ABEJITA FLOTANTE PERSISTENTE (JS la anima) -->
+<span id="pageBee">🐝</span>
+
+<!-- BARRA DE PROGRESO LATERAL -->
+<div id="scrollTrack">
+  <div id="scrollFill"></div>
+  <span id="scrollBeePin">🐝</span>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <button class="nav-bee-btn" id="navBeeBtn" title="Replay intro" aria-label="Replay intro animation">
+      <span class="nav-bee" style="font-size:26px">🐝</span>
+    </button>
+    <span class="nav-name">Vi<span>ora</span></span>
+  </div>
+  <div class="nav-links">
+    <a href="#features">Funciones</a>
+    <a href="#apuesta">Apuesta</a>
+    <a href="#como">Cómo funciona</a>
+    <a href="#comunidad">Comunidad</a>
+  </div>
+  <a href="#cta" class="nav-cta">Empezar gratis</a>
+</nav>
+
+<main>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero-bg-grid parallax-layer" data-px-speed="0.15"></div>
+  <div class="hero-glow-orb parallax-layer" data-px-speed="0.2"></div>
+  <div class="hero-px-text parallax-layer" data-px-speed="0.08">VIORA</div>
+  <div class="px-orb px-orb-1 parallax-layer" data-px-speed="0.25"></div>
+  <div class="px-orb px-orb-2 parallax-layer" data-px-speed="0.18"></div>
+  <div class="hero-badge">
+    <span class="hero-badge-dot"></span>
+    Disciplina &gt; Perfección
+  </div>
+  <h1>
+    Tu sistema de<br>
+    <span class="accent">disciplina</span>
+    <span class="line2">personal inteligente</span>
+  </h1>
+  <p class="hero-sub">Hábitos, tareas y finanzas en un solo lugar. Con IA que te verifica, rachas que te motivan y apuestas reales que te hacen cumplir.</p>
+  <div class="hero-btns">
+    <a href="#cta" class="btn-primary">🐝 Comenzar ahora</a>
+    <a href="#features" class="btn-secondary">Ver funciones →</a>
+  </div>
+  <div class="hero-mockups">
+    <div class="mockup-card card-left">
+      <div class="mc-header">
+        <div class="mc-title">💰 Finanzas</div>
+        <div class="mc-badge green">Mes activo</div>
+      </div>
+      <div class="fin-balance">+$2.4M</div>
+      <div class="fin-lbl" style="margin-bottom:14px">Balance del mes</div>
+      <div class="fin-row"><div class="fin-dot" style="background:var(--green)"></div><div class="fin-name">Freelance</div><div class="fin-amt pos">+$3.2M</div></div>
+      <div class="fin-row"><div class="fin-dot" style="background:var(--red)"></div><div class="fin-name">Arriendo</div><div class="fin-amt neg">-$800k</div></div>
+      <div class="fin-row"><div class="fin-dot" style="background:var(--red)"></div><div class="fin-name">Comida</div><div class="fin-amt neg">-$280k</div></div>
+    </div>
+    <div class="mockup-card card-main">
+      <div class="mc-header"><div class="mc-title">🔥 Mis Hábitos</div><div class="mc-badge">Hoy</div></div>
+      <div class="habit-row"><div class="habit-icon amber">🏋️</div><div class="habit-body"><div class="habit-name">Gym matutino</div><div class="habit-bar-wrap"><div class="habit-bar" style="width:100%;background:var(--amber)"></div></div></div><span style="font-size:14px">✅</span></div>
+      <div class="habit-row"><div class="habit-icon blue">💧</div><div class="habit-body"><div class="habit-name">Agua (8 vasos)</div><div class="habit-bar-wrap"><div class="habit-bar" style="width:75%;background:var(--blue)"></div></div></div><span style="font-size:11px;color:var(--txt3)">6/8</span></div>
+      <div class="habit-row"><div class="habit-icon green">📚</div><div class="habit-body"><div class="habit-name">Lectura 30min</div><div class="habit-bar-wrap"><div class="habit-bar" style="width:100%;background:var(--green)"></div></div></div><span style="font-size:14px">✅</span></div>
+      <div class="habit-row"><div class="habit-icon purple">🧘</div><div class="habit-body"><div class="habit-name">Meditación</div><div class="habit-bar-wrap"><div class="habit-bar" style="width:40%;background:var(--purple)"></div></div></div><span style="font-size:11px;color:var(--txt3)">0/1</span></div>
+      <div style="margin-top:14px;padding-top:12px;border-top:0.5px solid var(--border)">
+        <div style="font-size:11px;color:var(--txt3);margin-bottom:6px">Racha activa 🔥</div>
+        <div class="sdots"><div class="sdot on"></div><div class="sdot on"></div><div class="sdot on"></div><div class="sdot on"></div><div class="sdot on"></div><div class="sdot on"></div><div class="sdot t"></div></div>
+      </div>
+    </div>
+    <div class="mockup-card card-right">
+      <div class="mc-header"><div class="mc-title">⚡ Racha</div><div class="mc-badge">Personal best</div></div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <div><div class="streak-num">21</div><div style="font-size:12px;color:var(--txt3)">días seguidos</div></div>
+        <div style="font-size:40px;margin-left:auto">🏆</div>
+      </div>
+      <div style="font-size:12px;color:var(--txt3)">Apuesta activa:</div>
+      <div style="font-family:var(--font-head);font-size:22px;font-weight:800;color:var(--amber);letter-spacing:-1px">$50.000</div>
+      <div style="font-size:11px;color:var(--txt3);margin-top:2px">Completa y recuperas tu plata 💸</div>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <div class="scroll-mouse"><div class="scroll-dot"></div></div>
+    <span class="scroll-lbl">Scroll</span>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-strip reveal">
+  <div class="stats-inner">
+    <div><div class="stat-val">4.8k</div><div class="stat-lbl">Usuarios activos</div></div>
+    <div><div class="stat-val">92%</div><div class="stat-lbl">Tasa de cumplimiento</div></div>
+    <div><div class="stat-val">$180M</div><div class="stat-lbl">Recuperados por usuarios</div></div>
+    <div><div class="stat-val">21d</div><div class="stat-lbl">Racha promedio</div></div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div class="reveal">
+    <span class="section-label">Funciones</span>
+    <h2 class="section-title">Todo lo que necesitas para ser consistente</h2>
+    <p class="section-sub">Diseñado para colombianos que quieren pasar del plan a la acción.</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card amber reveal"><div class="feature-icon">🔥</div><div class="feature-title">Hábitos con racha</div><div class="feature-desc">Crea hábitos diarios, semanales o únicos. Visualiza tu racha de consistencia y nunca pierdas el ritmo.</div><span class="feature-tag">Diario · Semanal</span></div>
+    <div class="feature-card green reveal" style="transition-delay:0.08s"><div class="feature-icon">✅</div><div class="feature-title">Gestión de tareas</div><div class="feature-desc">Organiza tus metas con fechas límite, prioridades y seguimiento en tiempo real.</div><span class="feature-tag">Con fechas límite</span></div>
+    <div class="feature-card blue reveal" style="transition-delay:0.16s"><div class="feature-icon">💰</div><div class="feature-title">Finanzas inteligentes</div><div class="feature-desc">Registra ingresos y gastos en pesos colombianos. Ve tu balance mensual de un vistazo.</div><span class="feature-tag">COP · PSE · Wompi</span></div>
+    <div class="feature-card purple reveal" style="transition-delay:0.24s"><div class="feature-icon">🤖</div><div class="feature-title">IA que te verifica</div><div class="feature-desc">¿Fuiste al gym? Toma una foto y nuestra IA la analiza en segundos. Sin trampa, sin excusas.</div><span class="feature-tag">Verificación por foto</span></div>
+    <div class="feature-card amber reveal" style="transition-delay:0.32s"><div class="feature-icon">🐝</div><div class="feature-title">Coach personal IA</div><div class="feature-desc">Viora Coach te escucha, te motiva y te da tips personalizados según tu progreso.</div><span class="feature-tag">Chat con IA 24/7</span></div>
+    <div class="feature-card green reveal" style="transition-delay:0.4s"><div class="feature-icon">👥</div><div class="feature-title">Comunidad activa</div><div class="feature-desc">Comparte logros, da tips y motiva a otros. Cuando ves que alguien más lo logra, tú también puedes.</div><span class="feature-tag">Posts · Comentarios</span></div>
+  </div>
+</section>
+
+<!-- BET -->
+<section class="bet-section" id="apuesta">
+  <div class="px-orb px-orb-3 parallax-layer" data-px-speed="0.3"></div>
+  <div class="bet-inner reveal">
+    <span class="section-label">La Apuesta</span>
+    <div class="bet-big-amount">$50k</div>
+    <h2 class="section-title" style="margin:0 auto;text-align:center;max-width:100%">Pon plata en juego.<br>Cúmplelo. Recupérala.</h2>
+    <p class="bet-desc">El sistema más poderoso para crear disciplina: cuando hay dinero real de por medio, el cerebro entra en modo enfoque total.</p>
+  </div>
+  <div class="bet-rules reveal">
+    <div class="bet-rule"><span class="rule-icon">💳</span><div><div class="rule-title">Depositas hoy</div><div class="rule-desc">Pon entre $10k y $100k vía PSE o Wompi. El dinero queda retenido hasta las 11:59pm.</div></div></div>
+    <div class="bet-rule"><span class="rule-icon">✅</span><div><div class="rule-title">Cumples 3 hábitos</div><div class="rule-desc">Completa tus 3 hábitos del día. La IA verifica, sin trampa posible.</div></div></div>
+    <div class="bet-rule"><span class="rule-icon">💸</span><div><div class="rule-title">Recuperas el 100%</div><div class="rule-desc">Si cumples, te devolvemos cada peso automáticamente. Sin excepciones.</div></div></div>
+    <div class="bet-rule"><span class="rule-icon">⚠️</span><div><div class="rule-title">O lo pierdes todo</div><div class="rule-desc">Si no cumples, pierdes la apuesta. Así funciona la disciplina real.</div></div></div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section" id="como">
+  <div class="reveal" style="text-align:center">
+    <span class="section-label">Cómo funciona</span>
+    <h2 class="section-title" style="margin:0 auto;text-align:center">En 4 pasos simples</h2>
+    <p class="section-sub" style="margin:0 auto;text-align:center">Configuración en menos de 5 minutos. Resultados desde el primer día.</p>
+  </div>
+  <div class="steps reveal" style="margin-top:60px">
+    <div class="step"><div class="step-num">1</div><span class="step-emoji">📝</span><div class="step-title">Crea tus hábitos</div><div class="step-desc">Define qué quieres lograr: gym, lectura, agua, meditación. Tú decides la meta y la frecuencia.</div></div>
+    <div class="step"><div class="step-num">2</div><span class="step-emoji">💰</span><div class="step-title">Haz tu apuesta</div><div class="step-desc">Pon dinero real en juego. La cantidad que tú elijas. El riesgo activa la disciplina.</div></div>
+    <div class="step"><div class="step-num">3</div><span class="step-emoji">📸</span><div class="step-title">Verifica con IA</div><div class="step-desc">Toma una foto del gym o marca tus hábitos. La IA valida todo en segundos.</div></div>
+    <div class="step"><div class="step-num">4</div><span class="step-emoji">🏆</span><div class="step-title">Gana consistencia</div><div class="step-desc">Recupera tu plata, extiende tu racha y conviértete en la mejor versión de ti mismo.</div></div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testi-section" id="comunidad">
+  <div class="reveal" style="text-align:center">
+    <span class="section-label">Comunidad Viora</span>
+    <h2 class="section-title" style="margin:0 auto;text-align:center">Lo que dice la colmena</h2>
+  </div>
+  <div class="testi-grid reveal" style="margin-top:48px">
+    <div class="testi-card"><div class="stars">★★★★★</div><div class="testi-text">Llevo 3 semanas sin fallar un día de gym. La apuesta me obligó a ir incluso cuando no tenía ganas. Recuperé $150k en el mes.</div><div class="testi-author"><div class="testi-avatar" style="background:rgba(59,130,246,0.12);color:var(--blue)">CM</div><div><div class="testi-name">Carlos MV</div><div class="testi-meta">Racha: 21 días 🔥</div></div></div></div>
+    <div class="testi-card"><div class="stars">★★★★★</div><div class="testi-text">El coach IA es increíble. Me da tips específicos según mis hábitos. Sentí que por fin tenía un sistema real.</div><div class="testi-author"><div class="testi-avatar" style="background:rgba(34,197,94,0.1);color:var(--green)">SD</div><div><div class="testi-name">Sara D.</div><div class="testi-meta">Ahorro: $2.4M este mes</div></div></div></div>
+    <div class="testi-card"><div class="stars">★★★★★</div><div class="testi-text">La verificación de fotos con IA es lo que me enganchó. No puedo hacer trampa aunque quiera. Exactamente lo que necesitaba.</div><div class="testi-author"><div class="testi-avatar" style="background:rgba(245,158,11,0.12);color:var(--amber)">FR</div><div><div class="testi-name">Felipe R.</div><div class="testi-meta">67 rachas completadas</div></div></div></div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="cta">
+  <span class="cta-bee">🐝</span>
+  <h2 class="cta-title reveal">La disciplina<br>no es talento,<br>es un <span class="accent">sistema</span>.</h2>
+  <p class="cta-sub reveal">Únete a miles de colombianos que ya están construyendo su mejor versión, un día a la vez.</p>
+  <div class="hero-btns reveal">
+    <a href="#" class="btn-primary" style="font-size:16px;padding:17px 36px">🐝 Empezar gratis hoy</a>
+  </div>
+  <div style="margin-top:20px;font-size:13px;color:var(--txt3)" class="reveal">Sin costo. Sin tarjeta. Solo disciplina.</div>
+</section>
+
+</main>
+
+<footer>
+  <div style="display:flex;align-items:center;gap:8px">
+    <span style="font-size:20px">🐝</span>
+    <span style="font-family:var(--font-head);font-weight:800;font-size:18px;color:var(--txt1)">Vi<span style="color:var(--amber)">ora</span></span>
+  </div>
+  <div class="footer-copy">© 2025 Viora · Disciplina &gt; Perfección</div>
+  <div class="footer-links">
+    <a href="#">Términos</a>
+    <a href="#">Privacidad</a>
+    <a href="#">Soporte</a>
+  </div>
+</footer>
+
+<script>
+/* ══════════════════════════════════════════════════════════
+   VIORA — INTERACTIVE SYSTEMS
+═══════════════════════════════════════════════════════════ */
+
+/* ── HELPERS ─────────────────────────────────────────────── */
+function lerp(a,b,t){return a+(b-a)*t}
+function clamp(v,mn,mx){return Math.max(mn,Math.min(mx,v))}
+function easeOutCubic(t){return 1-Math.pow(1-t,3)}
+function easeInOutCubic(t){return t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+
+/* ══════════════════════════════════════
+   1. INTRO BEE — vuela por la pantalla y llega al centro
+══════════════════════════════════════ */
+function runIntro(){
+  const bee     = document.getElementById('introBeeFlyer');
+  const wrap    = document.getElementById('introBeeWrap');
+  const glow    = document.getElementById('introGlow');
+  const ring1   = document.getElementById('ring1');
+  const ring2   = document.getElementById('ring2');
+  const ring3   = document.getElementById('ring3');
+  const txtEl   = document.getElementById('introText');
+  const subEl   = document.getElementById('introSub');
+  const intro   = document.getElementById('intro');
+  if(!bee || !intro) return;
+
+  const W = window.innerWidth, H = window.innerHeight;
+
+  // finalX/Y set after layout measurement below
+  let finalX = W/2 - 26, finalY = H/2 - 26;
+
+  // ── Phase 1: bee flies a wild curved path around the screen ──
+  const waypoints = [
+    {x: -60,       y: H*0.18},   // start off-screen left
+    {x: W*0.65,    y: H*0.08},   // swoop up right
+    {x: W+60,      y: H*0.42},   // exit right
+    {x: W*0.72,    y: H*0.78},   // reenter from right bottom
+    {x: W*0.15,    y: H*0.65},   // swoop bottom left
+    {x: W*0.05,    y: H*0.35},   // near left
+    {x: W*0.45,    y: H*0.12},   // loop up center
+    {x: W*0.82,    y: H*0.28},   // swoop right again
+  ];
+
+  let bx = waypoints[0].x, by = waypoints[0].y;
+  let waypointIdx = 1;
+  let phase = 'sweep'; // 'sweep' | 'converge' | 'land'
+  let frameCount = 0;
+  let convergeStart = null;
+  const SWEEP_SPEED = 11;
+  const CONVERGE_DURATION = 60; // frames
+  let facingRight = true;
+
+  bee.style.left = bx + 'px';
+  bee.style.top  = by + 'px';
+  bee.style.opacity = '0';
+
+  // Double rAF: wait for full layout+paint before measuring wrap position
+  requestAnimationFrame(()=> requestAnimationFrame(()=>{
+    // Measure wrap center precisely after layout is committed
+    if(wrap){
+      const r = wrap.getBoundingClientRect();
+      // Bee emoji rendered size (offsetWidth/Height gives actual px)
+      const bW = bee.offsetWidth  || 52;
+      const bH = bee.offsetHeight || 52;
+      finalX = r.left + r.width/2  - bW/2;
+      finalY = r.top  + r.height/2 - bH/2;
+    }
+    // Now fade in and start flying
+    bee.style.transition = 'opacity 0.3s';
+    bee.style.opacity = '1';
+    requestAnimationFrame(animIntro);
+  }));
+
+  function animIntro(){
+    frameCount++;
+
+    if(phase === 'sweep'){
+      const target = waypoints[waypointIdx];
+      const dx = target.x - bx;
+      const dy = target.y - by;
+      const dist = Math.sqrt(dx*dx+dy*dy);
+
+      // Natural speed: accelerates and decelerates per segment
+      const speed = SWEEP_SPEED + Math.sin(frameCount*0.08)*2;
+      if(dist < speed + 1){
+        bx = target.x; by = target.y;
+        waypointIdx++;
+        if(waypointIdx >= waypoints.length){
+          phase = 'converge';
+          convergeStart = frameCount;
+        }
+      } else {
+        bx += (dx/dist)*speed;
+        by += (dy/dist)*speed + Math.sin(frameCount*0.18)*1.5; // subtle sine drift
+      }
+
+      const newFacing = dx > 0;
+      if(newFacing !== facingRight) facingRight = newFacing;
+      const tilt = Math.atan2(dy,Math.abs(dx)) * 25 * (facingRight?1:-1);
+      const wobble = Math.sin(frameCount*0.28)*6;
+      bee.style.left = bx+'px';
+      bee.style.top  = by+'px';
+      bee.style.transform = `scaleX(${facingRight?1:-1}) rotate(${tilt+wobble}deg) scale(1)`;
+      requestAnimationFrame(animIntro);
+
+    } else if(phase === 'converge'){
+      // Smooth bezier-like convergence to center
+      const t = clamp((frameCount - convergeStart)/CONVERGE_DURATION, 0, 1);
+      const ease = easeInOutCubic(t);
+      bx = lerp(bx, finalX, 0.065 + ease*0.04);
+      by = lerp(by, finalY, 0.065 + ease*0.04);
+
+      // Spiral/curve effect: add diminishing spiral offset
+      const spiralAmt = (1-ease)*20;
+      const spiralX = Math.cos(frameCount*0.4)*spiralAmt;
+      const spiralY = Math.sin(frameCount*0.4)*spiralAmt;
+      const scale = lerp(1, 1.6, ease);
+      bee.style.left = (bx+spiralX)+'px';
+      bee.style.top  = (by+spiralY)+'px';
+      bee.style.transform = `rotate(${(1-ease)*360}deg) scale(${scale})`;
+
+      if(t >= 1){
+        phase = 'land';
+        bee.classList.add('landing');
+        triggerLanding();
+      } else {
+        requestAnimationFrame(animIntro);
+      }
+    }
+  }
+
+  function triggerLanding(){
+    // Kill transition so we can snap to exact center
+    bee.style.transition = 'none';
+    bee.style.left = finalX+'px';
+    bee.style.top  = finalY+'px';
+
+    // Then animate the impact
+    requestAnimationFrame(()=>{
+      bee.style.transition = 'transform 0.22s cubic-bezier(0.34,1.56,0.64,1), filter 0.4s, font-size 0.3s ease';
+      bee.style.transform = 'scale(2.2) rotate(0deg)';
+      bee.style.filter = 'drop-shadow(0 0 60px rgba(245,158,11,1))';
+    });
+
+    // SHOCKWAVE: rings
+    setTimeout(()=>{
+      [ring1,ring2,ring3].forEach((r,i)=>{
+        if(!r) return;
+        r.style.animation = `ringExpand 0.9s ease-out ${i*0.13}s both`;
+      });
+      if(glow){
+        glow.style.animation = 'glowIn 0.3s ease both';
+        setTimeout(()=>{ glow.style.animation = 'glowPulse 1.4s ease-in-out infinite'; }, 300);
+      }
+    }, 40);
+
+    // Bounce settle
+    setTimeout(()=>{
+      bee.style.transition = 'transform 0.45s cubic-bezier(0.34,1.2,0.64,1), font-size 0.3s ease';
+      bee.style.transform = 'scale(1.6) rotate(-10deg)';
+    }, 240);
+    setTimeout(()=>{
+      bee.style.transform = 'scale(1.25) rotate(5deg)';
+    }, 440);
+    setTimeout(()=>{
+      bee.style.fontSize = '80px';
+      // Re-measure after font-size change to stay perfectly centered
+      requestAnimationFrame(()=>{
+        if(wrap){
+          const r = wrap.getBoundingClientRect();
+          const bW = bee.offsetWidth  || 80;
+          const bH = bee.offsetHeight || 80;
+          bee.style.transition = 'none';
+          bee.style.left = (r.left + r.width/2  - bW/2)+'px';
+          bee.style.top  = (r.top  + r.height/2 - bH/2)+'px';
+        }
+        bee.style.transform = 'scale(1) rotate(0deg)';
+      });
+    }, 620);
+
+    // Text appears
+    setTimeout(()=>{
+      if(txtEl){ txtEl.style.animation = 'introTextIn 0.6s ease both'; }
+    }, 720);
+    setTimeout(()=>{
+      if(subEl){ subEl.style.animation = 'introTextIn 0.5s ease both'; }
+    }, 930);
+
+    // Epic zoom-out fade transition
+    setTimeout(()=>{
+      intro.classList.add('done');
+      setTimeout(()=>{
+        intro.style.display='none';
+        startPageBee();
+      }, 1300);
+    }, 1900);
+  }
+}
+
+window.addEventListener('load', runIntro);
+
+/* ══════════════════════════════════════
+   2. NAV BEE = REPLAY BUTTON
+══════════════════════════════════════ */
+document.getElementById('navBeeBtn')?.addEventListener('click', ()=>{
+  // Stop page bee
+  const pb = document.getElementById('pageBee');
+  if(pb){ pb.style.opacity='0'; pb.classList.remove('visible'); }
+
+  // Rebuild intro div
+  const existing = document.getElementById('intro');
+  if(existing) existing.remove();
+
+  const introDiv = document.createElement('div');
+  introDiv.id = 'intro';
+  introDiv.innerHTML = `
+    <span id="introBeeFlyer">🐝</span>
+    <div class="intro-bee-wrap" id="introBeeWrap">
+      <div class="intro-glow" id="introGlow"></div>
+      <div class="intro-rings">
+        <div class="intro-ring" id="ring1"></div>
+        <div class="intro-ring" id="ring2"></div>
+        <div class="intro-ring" id="ring3"></div>
+      </div>
+    </div>
+    <div class="intro-text" id="introText">Vi<span>ora</span></div>
+    <div class="intro-sub" id="introSub">Disciplina Personal</div>
+  `;
+  introDiv.style.pointerEvents = 'none';
+  document.body.prepend(introDiv);
+  window.scrollTo({top:0, behavior:'instant'});
+  setTimeout(runIntro, 50);
+});
+
+/* ══════════════════════════════════════
+   3. PAGE BEE — movimiento natural con curvas Perlin-like
+══════════════════════════════════════ */
+function startPageBee(){
+  const bee = document.getElementById('pageBee');
+  if(!bee) return;
+  bee.style.opacity = '0.85';
+  bee.classList.add('visible');
+
+  let bx = window.innerWidth * 0.15;
+  let by = window.innerHeight * 0.4;
+  let tx = window.innerWidth * 0.7;
+  let ty = window.innerHeight * 0.3;
+  let vx = 0, vy = 0;
+  let facingRight = true;
+  let time = 0;
+  let nextTargetTimer = 0;
+
+  // Perlin-like noise via summed sines for organic path variation
+  function noiseX(t){ return Math.sin(t*0.37)*0.6 + Math.sin(t*0.91+1.2)*0.3 + Math.sin(t*2.1+0.7)*0.1 }
+  function noiseY(t){ return Math.sin(t*0.41+0.8)*0.6 + Math.sin(t*1.13+2.4)*0.3 + Math.sin(t*1.87+1.1)*0.1 }
+
+  function pickTarget(){
+    const margin = 90;
+    tx = margin + Math.random() * (window.innerWidth  - margin*2);
+    ty = 80    + Math.random() * (window.innerHeight  - 180);
+    nextTargetTimer = 90 + Math.random()*120;
+  }
+  pickTarget();
+
+  function loop(){
+    time += 0.016;
+    nextTargetTimer--;
+    if(nextTargetTimer <= 0) pickTarget();
+
+    const dx = tx - bx;
+    const dy = ty - by;
+    const dist = Math.sqrt(dx*dx+dy*dy);
+
+    // Soft spring force
+    const k = 0.028;
+    vx += dx * k;
+    vy += dy * k;
+
+    // Organic noise drift
+    vx += noiseX(time) * 0.35;
+    vy += noiseY(time) * 0.35;
+
+    // Damping
+    vx *= 0.93;
+    vy *= 0.93;
+
+    // Speed cap for natural feel
+    const spd = Math.sqrt(vx*vx+vy*vy);
+    const maxSpd = 5;
+    if(spd > maxSpd){ vx = vx/spd*maxSpd; vy = vy/spd*maxSpd; }
+
+    bx += vx;
+    by += vy;
+
+    // Soft boundary repulsion
+    const m = 70;
+    if(bx < m)   vx += (m-bx)*0.08;
+    if(bx > window.innerWidth-m)  vx -= (bx-(window.innerWidth-m))*0.08;
+    if(by < 80)  vy += (80-by)*0.08;
+    if(by > window.innerHeight-m) vy -= (by-(window.innerHeight-m))*0.08;
+
+    bx = clamp(bx, 10, window.innerWidth-50);
+    by = clamp(by, 60, window.innerHeight-50);
+
+    // Direction
+    if(Math.abs(vx) > 0.2) facingRight = vx > 0;
+
+    // Natural tilt based on velocity
+    const tilt = clamp(Math.atan2(vy,Math.abs(vx))*25, -28, 28) * (facingRight?1:-1);
+    // Wing bob — fast oscillation
+    const wingBob = Math.sin(time*18)*3;
+
+    bee.style.left = bx+'px';
+    bee.style.top  = (by+wingBob)+'px';
+    bee.style.transform = `scaleX(${facingRight?1:-1}) rotate(${tilt}deg)`;
+    bee.style.opacity = by < 80 ? '0.2' : '0.85';
+
+    requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+/* ══════════════════════════════════════
+   4. SCROLL PROGRESS BAR
+══════════════════════════════════════ */
+const track  = document.getElementById('scrollTrack');
+const fill   = document.getElementById('scrollFill');
+const beePin = document.getElementById('scrollBeePin');
+
+function updateScrollBar(){
+  const top = window.scrollY;
+  const max = document.documentElement.scrollHeight - window.innerHeight;
+  const pct = max > 0 ? clamp((top/max)*100, 0, 100) : 0;
+  if(top > 120){ track?.classList.add('visible'); }
+  else { track?.classList.remove('visible'); }
+  if(fill) fill.style.height = pct+'%';
+  if(beePin){
+    beePin.style.top = pct+'%';
+    beePin.style.transform = `translateY(-50%) rotate(${pct<50?-12:12}deg)`;
+  }
+}
+window.addEventListener('scroll', updateScrollBar, {passive:true});
+updateScrollBar();
+
+/* ══════════════════════════════════════
+   5. SCROLL REVEAL
+══════════════════════════════════════ */
+const revealObs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){ e.target.classList.add('visible'); revealObs.unobserve(e.target); }
+  });
+},{threshold:0.12});
+document.querySelectorAll('.reveal').forEach(el=>revealObs.observe(el));
+
+/* ══════════════════════════════════════
+   6. STAT COUNTERS
+══════════════════════════════════════ */
+const statVals=[
+  {el:document.querySelectorAll('.stat-val')[0],end:4800,fmt:n=>(n/1000).toFixed(1)+'k'},
+  {el:document.querySelectorAll('.stat-val')[1],end:92,fmt:n=>n+'%'},
+  {el:document.querySelectorAll('.stat-val')[2],end:180,fmt:n=>'$'+n+'M'},
+  {el:document.querySelectorAll('.stat-val')[3],end:21,fmt:n=>n+'d'},
+];
+const statsObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      statVals.forEach(({el,end,fmt})=>{
+        if(!el)return;
+        let s=0;const inc=end/112;
+        const t=setInterval(()=>{s=Math.min(s+inc,end);el.textContent=fmt(Math.round(s));if(s>=end)clearInterval(t);},16);
+      });
+      statsObs.disconnect();
+    }
+  });
+},{threshold:0.5});
+const strip=document.querySelector('.stats-strip');
+if(strip)statsObs.observe(strip);
+
+/* ══════════════════════════════════════
+   7. NAV ACTIVE ON SCROLL
+══════════════════════════════════════ */
+const navLinks=document.querySelectorAll('.nav-links a');
+const sections=document.querySelectorAll('section[id]');
+window.addEventListener('scroll',()=>{
+  let cur='';
+  sections.forEach(s=>{if(window.scrollY>=s.offsetTop-120)cur=s.id});
+  navLinks.forEach(a=>{a.style.color=a.getAttribute('href')==='#'+cur?'var(--amber)':'';});
+},{passive:true});
+
+/* ══════════════════════════════════════
+   8. PARALLAX SYSTEM — BRUTAL DEPTH
+══════════════════════════════════════ */
+(function(){
+
+  // Spawn kinetic vertical lines for depth — hero
+  const hero = document.getElementById('hero');
+  if(hero){
+    for(let i=0;i<14;i++){
+      const line = document.createElement('div');
+      line.className = 'px-line parallax-layer';
+      line.dataset.pxSpeed = (0.04 + Math.random()*0.28).toFixed(3);
+      line.style.cssText = `left:${3+i*7}%;top:-30%;height:160%;opacity:${0.025+Math.random()*0.055};`;
+      hero.appendChild(line);
+    }
+    // Stars
+    for(let i=0;i<50;i++){
+      const star = document.createElement('div');
+      star.className = 'hero-star parallax-layer';
+      star.dataset.pxSpeed = (0.08 + Math.random()*0.55).toFixed(3);
+      const s = 1+Math.random()*3.5;
+      star.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*100}%;width:${s}px;height:${s}px;opacity:${0.15+Math.random()*0.6};`;
+      hero.appendChild(star);
+    }
+  }
+
+  // Add floating orbs to bet section and features
+  ['apuesta','features','comunidad','como'].forEach((id,idx)=>{
+    const sec = document.getElementById(id);
+    if(!sec) return;
+    const colors = [
+      'rgba(245,158,11,0.05)',
+      'rgba(59,130,246,0.04)',
+      'rgba(167,139,250,0.05)'
+    ];
+    for(let i=0;i<3;i++){
+      const orb = document.createElement('div');
+      orb.className = 'parallax-layer';
+      const sz = 250+Math.random()*300;
+      orb.dataset.pxSpeed = (0.08 + Math.random()*0.22).toFixed(3);
+      orb.style.cssText = `
+        position:absolute;border-radius:50%;pointer-events:none;mix-blend-mode:screen;
+        width:${sz}px;height:${sz}px;
+        left:${Math.random()*90}%;top:${Math.random()*80}%;
+        background:radial-gradient(circle,${colors[(idx+i)%3]} 0%,transparent 65%);
+        z-index:0;
+      `;
+      sec.style.position='relative';
+      sec.style.overflow='hidden';
+      sec.appendChild(orb);
+    }
+    // Diagonal lines
+    for(let i=0;i<6;i++){
+      const line = document.createElement('div');
+      line.className = 'parallax-layer';
+      line.dataset.pxSpeed = (0.05 + Math.random()*0.2).toFixed(3);
+      line.style.cssText = `
+        position:absolute;width:1px;pointer-events:none;
+        left:${Math.random()*100}%;top:-20%;height:140%;
+        background:linear-gradient(180deg,transparent,rgba(245,158,11,0.07),transparent);
+        opacity:${0.3+Math.random()*0.5};z-index:0;
+      `;
+      sec.appendChild(line);
+    }
+  });
+
+  // 3D tilt on cards — but only feature/testi cards, NOT mockup-cards (they have CSS float anims)
+  document.querySelectorAll('.feature-card, .testi-card').forEach(card=>{
+    card.addEventListener('mousemove', e=>{
+      const r = card.getBoundingClientRect();
+      const cx = (e.clientX-r.left)/r.width  - 0.5;
+      const cy = (e.clientY-r.top) /r.height - 0.5;
+      card.style.transform = `perspective(800px) rotateY(${cx*14}deg) rotateX(${-cy*10}deg) scale(1.03) translateY(-4px)`;
+    });
+    card.addEventListener('mouseleave', ()=>{ card.style.transform = ''; });
+  });
+
+  // Mockup card tilt WITHOUT overriding float animations — use a child wrapper trick
+  document.querySelectorAll('.mockup-card').forEach(card=>{
+    // Wrap inner content in a tiltable div
+    const inner = document.createElement('div');
+    inner.style.cssText = 'position:relative;width:100%;height:100%;transition:transform 0.2s ease;';
+    // Move children into wrapper
+    while(card.firstChild){ inner.appendChild(card.firstChild); }
+    card.appendChild(inner);
+
+    card.addEventListener('mousemove', e=>{
+      const r = card.getBoundingClientRect();
+      const cx = (e.clientX-r.left)/r.width  - 0.5;
+      const cy = (e.clientY-r.top) /r.height - 0.5;
+      inner.style.transform = `perspective(600px) rotateY(${cx*10}deg) rotateX(${-cy*7}deg)`;
+    });
+    card.addEventListener('mouseleave', ()=>{ inner.style.transform=''; });
+  });
+
+  // Scroll parallax — skip elements that have CSS animation (mockup cards)
+  let ticking = false;
+  function applyParallax(){
+    const sy = window.scrollY;
+    document.querySelectorAll('.parallax-layer[data-px-speed]').forEach(el=>{
+      // Skip if this element OR its parent has a float animation (mockup cards)
+      if(el.closest('.mockup-card') || el.classList.contains('card-main') ||
+         el.classList.contains('card-left') || el.classList.contains('card-right')) return;
+      const speed = parseFloat(el.dataset.pxSpeed)||0;
+      const offset = sy * speed;
+      // Store base mouse offset if set
+      const mx = parseFloat(el.dataset.mouseX||0);
+      const my = parseFloat(el.dataset.mouseY||0);
+      el.style.transform = `translateX(${mx}px) translateY(${my - offset}px)`;
+    });
+    ticking = false;
+  }
+
+  window.addEventListener('scroll',()=>{
+    if(!ticking){ requestAnimationFrame(applyParallax); ticking=true; }
+  },{passive:true});
+
+  // Mouse parallax — only for hero layers, smooth
+  let mouseRaf = false;
+  document.addEventListener('mousemove',e=>{
+    if(mouseRaf) return;
+    mouseRaf = true;
+    requestAnimationFrame(()=>{
+      const mx = (e.clientX/window.innerWidth  - 0.5)*2;
+      const my = (e.clientY/window.innerHeight - 0.5)*2;
+      document.querySelectorAll('#hero .parallax-layer[data-px-speed]').forEach(el=>{
+        const speed = parseFloat(el.dataset.pxSpeed)||0;
+        const ox = mx * speed * 35;
+        const oy = my * speed * 25;
+        const scrollOffset = window.scrollY * speed;
+        el.dataset.mouseX = ox;
+        el.dataset.mouseY = oy;
+        el.style.transform = `translateX(${ox}px) translateY(${oy - scrollOffset}px)`;
+      });
+      mouseRaf = false;
+    });
+  });
+})();
+</script>
+</body>
+</html>
